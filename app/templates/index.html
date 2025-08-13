@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personalized Book Search</title>
+<style>
+  /* Reset and base styles */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f6f8;
+    color: #333;
+    padding: 2rem;
+  }
+
+  h1 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    font-size: 2rem;
+  }
+
+  h3 {
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    color: #34495e;
+  }
+
+  label {
+    font-weight: 600;
+    display: block;
+    margin-top: 1rem;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    max-width: 400px;
+    padding: 0.5rem 0.75rem;
+    margin-top: 0.25rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    transition: border-color 0.3s;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus {
+    outline: none;
+    border-color: #3498db;
+  }
+
+  button {
+    margin-top: 1.5rem;
+    padding: 0.6rem 1.2rem;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background-color 0.3s, transform 0.2s;
+  }
+
+  button:hover {
+    background-color: #2980b9;
+    transform: translateY(-2px);
+  }
+
+  #suggestions {
+    margin-top: 0.5rem;
+    max-width: 400px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  }
+
+  #suggestions div {
+    padding: 0.5rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  #suggestions div:hover {
+    background-color: #ecf0f1;
+  }
+
+  #results {
+    margin-top: 1rem;
+    background: #fff;
+    padding: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    white-space: pre-wrap;
+    max-width: 800px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  }
+
+  .container {
+    max-width: 900px;
+    margin: auto;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Personalized Book Search</h1>
+
+  <label for="query">Search Query:</label>
+  <input type="text" id="query" autocomplete="off" placeholder="Enter book title, genre or keywords"/>
+
+  <div id="suggestions"></div>
+
+  <h3>User Preferences</h3>
+
+  <label for="gender">Gender:</label>
+  <select id="gender">
+    <option value="male">Male</option>
+    <option value="female">Female</option>
+    <option value="other">Other</option>
+  </select>
+
+  <label for="age">Age:</label>
+  <input type="number" id="age" value="30" min="0" max="120"/>
+
+  <label for="location">Location:</label>
+  <input type="text" id="location" value="New York"/>
+
+  <label for="interests">Interests (comma separated):</label>
+  <input type="text" id="interests" value="fantasy, adventure"/>
+
+  <button onclick="doSearch()">Search</button>
+
+  <h3>Results (JSON):</h3>
+  <pre id="results">No results yet.</pre>
+</div>
+
+<script>
+const queryInput = document.getElementById("query");
+const suggestionsDiv = document.getElementById("suggestions");
+
+queryInput.addEventListener("input", () => {
+  const val = queryInput.value;
+  if (val.length > 0) {
+    fetch(`/suggest?q=${encodeURIComponent(val)}`)
+      .then(res => res.json())
+      .then(data => {
+        suggestionsDiv.innerHTML = data.map(s => `<div onclick="selectSuggestion('${s}')">${s}</div>`).join('');
+      });
+  } else {
+    suggestionsDiv.innerHTML = "";
+  }
+});
+
+function selectSuggestion(text) {
+  queryInput.value = text;
+  suggestionsDiv.innerHTML = "";
+}
+
+function doSearch() {
+  const query = queryInput.value;
+  const preferences = {
+    gender: document.getElementById("gender").value,
+    age: parseInt(document.getElementById("age").value),
+    location: document.getElementById("location").value,
+    interests: document.getElementById("interests").value.split(",").map(s => s.trim()).filter(Boolean)
+  };
+
+  fetch("/search", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({query, preferences})
+  })
+  .then(res => res.json())
+  .then(data => {
+    document.getElementById("results").textContent = JSON.stringify(data, null, 2);
+  });
+}
+</script>
+</body>
+</html>
